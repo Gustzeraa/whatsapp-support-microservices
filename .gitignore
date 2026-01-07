@@ -1,0 +1,16 @@
+# Node
+node_modules/
+npm-debug.log
+tokens/
+
+# Python
+__pycache__/
+venv/
+
+# Dados e Logs
+*.db
+sessions.db
+logs/
+
+# IDE
+.vscode/
