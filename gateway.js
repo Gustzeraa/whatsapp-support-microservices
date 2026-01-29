@@ -18,41 +18,40 @@ wppconnect
 function start(client) {
   console.log('✅ Bot do WhatsApp Iniciado!');
 
-  // MUDANÇA 1: Usar onAnyMessage em vez de onMessage
   client.onAnyMessage(async (message) => {
     
-    // Filtro de segurança básico (ignora status, atualizações de grupo, etc)
-    if (message.isGroupMsg || message.type !== 'chat') return;
+    // Filtros Iniciais (Status, Grupo, Tipos).
+    if (message.isStatus || message.from === 'status@broadcast') return;
+    const tipoAceitos = ['chat', 'image', 'video', 'audio', 'document', 'ptt', 'sticker', 'location', 'vcard'];
+    if (message.isGroupMsg || !tipoAceitos.includes(message.type)) return;
+
+    if (message.body && message.body.includes('\u200B')) {
+      // Ignora mensagens com a marca de robô (inserida pelo Python)
+      return;
+    }
 
     let numeroCliente = message.from;
     let ehSuporte = false;
 
+    // Tratamento de corpo da mensagem
+    let corpoMensagem = message.body || "";
+    if (message.type === 'imagem' || message.type === 'video' || message.type === 'audio' || message.type === 'document') {
+        corpoMensagem = message.caption || "[MIDIA]";
+    }
+
     // 2. LÓGICA DO ATENDENTE (VOCÊ)
     if (message.fromMe) {
-        // Se a mensagem saiu de MIM, o cliente é o destino (to)
-        numeroCliente = message.to; 
+        numeroCliente = message.to;
         ehSuporte = true;
 
-        // Limpeza do texto para garantir que pegamos o comando
-        const texto = (message.body || "").toLowerCase();
-        
-        // Verifica se tem as palavras chaves
-        if (!texto.includes("finalizado") && !texto.includes("encerrar")) {
-            return; // Se não for comando, ignora
-        }
         console.log(`👮‍♂️ [SUPORTE] Enviando comando de encerrar para: ${numeroCliente}`);
-    } 
-    // Se for mensagem do cliente (não sou eu)
-    else {
-        // Log para ver se está chegando
-        // console.log(`📩 Cliente: ${message.body}`);
     }
 
     // Se chegou até aqui, ou é msg do cliente ou é comando do suporte
     try {
       const respostaDoCerebro = await axios.post(PYTHON_API_URL, {
         sender: numeroCliente,
-        text: message.body || "", // Garante que não vá nulo
+        text: corpoMensagem, // Garante que não vá nulo
         name: message.sender.pushname || "Usuario",
         is_support: ehSuporte 
       });

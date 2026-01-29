@@ -10,6 +10,9 @@ app = FastAPI()
 DB_SESSION = "sessions.db"
 TIMEOUT_MINUTOS = 30
 
+# Marca invisível para identificar mensagens enviadas pelo robô
+MARCA_ROBO = "\u200B"
+
 class WhatsappMessage(BaseModel):
     sender: str
     text: str
@@ -57,10 +60,17 @@ def process_message(msg: WhatsappMessage):
 
     # 1. INTERVENÇÃO DO SUPORTE (Encerramento Manual)
     if msg.is_support:
-        update_session(sender, 'BOT')
-        print(f"[SUPORTE] Encerrado para {sender}")
-        # Usamos 'Concluído' para evitar loop com a palavra chave 'Finalizado'
-        return {"reply": "✅ *Atendimento Concluído pelo Suporte.*\n\n🤖 O assistente virtual foi reativado."}
+        comandos_encerrar = ["atendimento finalizado", "encerrar", "#voltar", "Disponha!", "disponha!"]
+
+        if texto_usuario in comandos_encerrar or texto_usuario.startswith("#"):
+            update_session(sender, 'BOT')
+            print(f"[SUPORTE] Atendimento encerrado para {sender}.")
+            return {"reply": "✅ *Atendimento Finalizado pelo Suporte.*\n\n🤖 O assistente virtual foi reativado."}
+        
+        else: 
+            update_session(sender, 'HUMAN')
+            print(f"[SUPORTE] Intervenção manual. Modo HUMAN ativado para {sender}.")
+            return {"reply": ""}
     
     # 2. VERIFICAÇÃO DE ESTADO E TIMEOUT
     current_mode, last_update = get_chat_state(sender)
@@ -124,6 +134,9 @@ def process_message(msg: WhatsappMessage):
             "Digite o número da opção desejada:"
         )
 
+    if resposta:
+        return {"reply": resposta + MARCA_ROBO}
+    
     return {"reply": resposta}
 
 if __name__ == "__main__":
